@@ -17,6 +17,26 @@ RUN git clone https://github.com/lldacing/ComfyUI_PuLID_Flux_ll.git custom_nodes
     && uv pip install -r requirements.txt \
     && uv pip install facenet-pytorch --no-deps
 
+RUN python3 - <<'PY'
+from pathlib import Path
+import re
+
+path = Path("/comfyui/custom_nodes/ComfyUI_PuLID_Flux_ll/PulidFluxHook.py")
+text = path.read_text()
+
+patched = re.sub(
+    r"(attn_mask:\s*Tensor\s*=\s*None,\s*)\)\s*->\s*Tensor:",
+    r"\1**kwargs,\n) -> Tensor:",
+    text,
+    count=1,
+)
+
+if patched == text:
+    raise SystemExit("Could not patch PulidFluxHook.py for current ComfyUI forward signature")
+
+path.write_text(patched)
+PY
+
 RUN mkdir -p \
     /comfyui/models/pulid \
     /comfyui/models/clip \
